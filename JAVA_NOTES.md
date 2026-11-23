@@ -11,10 +11,11 @@ Java metode i trikovi iz zadataka, **grupisano po temi** (ne po danu kad sam uč
 1. [Kako rešavam zadatak](#kako-rešavam-zadatak): šta intervjuer gleda, 6 koraka, komunikacija
 2. [Stringovi](#stringovi): `length`, `charAt`, `toCharArray`, `c - 'a'`, `Character.isLetterOrDigit` / `toLowerCase`, `indexOf`, `substring`, `Integer.parseInt`, [StringBuilder](#stringbuilder)
 3. [Nizovi](#nizovi): `Arrays.sort`, `Arrays.equals`, `Arrays.toString`, for-each, `new int[...]`
-4. [Hash mape i setovi: kad i zašto](#hash-mape-i-setovi-kad-i-zašto): poređenje, složenost, ključne reči u zadatku
+4. [Liste i petlje](#liste-i-petlje): `List<List<Integer>>`, `Arrays.asList`, `continue` vs `break`
+5. [Hash mape i setovi: kad i zašto](#hash-mape-i-setovi-kad-i-zašto): poređenje, složenost, ključne reči u zadatku
    - [HashMap](#hashmap): metode, prolazak kroz mapu, Java 8 metode (`computeIfAbsent`, grupisanje), [lambda izrazi](#lambda-izrazi), [kako radi iznutra](JAVA_THEORY.md#2-kako-hashmap-radi-iznutra)
    - [HashSet](#hashset): `add`, `contains`, `remove`, HashMap vs HashSet
-5. [Trikovi iz zadataka](#trikovi-iz-zadataka)
+6. [Trikovi iz zadataka](#trikovi-iz-zadataka)
 
 **Teorija** (String nepromenljivost i pool, kako HashMap radi iznutra, equals i hashCode…) je u posebnom fajlu: [JAVA_THEORY.md](JAVA_THEORY.md).
 
@@ -260,6 +261,55 @@ Pravi novi niz sa tačno tim vrednostima, i odmah može da se vrati.
 return new int[] {seen.get(fali), i};   // npr. [0, 1]
 ```
 - Ne postoji `niz[a, b]`. Uglaste zagrade posle imena čitaju **jedan** element: `niz[0]`.
+
+---
+
+## Liste i petlje
+
+Izvor: zadatak 3Sum (vraća listu trojki).
+
+```java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+```
+
+| Šta | Šta radi |
+|---|---|
+| `List<List<Integer>>` | lista listi, npr. lista trojki `[[-1,-1,2],[-1,0,1]]` |
+| `new ArrayList<>()` | prazna lista koja raste kako dodaješ |
+| `Arrays.asList(a, b, c)` | lista od tačno tih vrednosti, u jednom koraku |
+| `continue` | prekini **ovaj** krug petlje, idi na sledeći |
+| `break` | izađi iz **cele** petlje |
+
+### `List<List<Integer>>`
+Lista u kojoj je svaki element jedna lista. Nije matrica (`int[][]`): ne znaš unapred koliko redova će biti, lista raste sa svakim `add`.
+```java
+List<List<Integer>> result = new ArrayList<>();   // []
+result.add(Arrays.asList(-1, 0, 1));              // [[-1, 0, 1]]
+return result;                                    // vraća se i kad je prazna
+```
+- `Integer`, ne `int`: liste ne mogu da drže primitive, samo objekte. Java sama pretvara `int` → `Integer` (autoboxing).
+
+### `Arrays.asList(a, b, c)`
+Napravi listu od datih vrednosti. Najlakše za dodavanje trojke u rezultat:
+```java
+result.add(Arrays.asList(nums[i], nums[j], nums[k]));
+```
+- ZAMKA: `new ArrayList<>().add(x)` vraća `boolean`, ne listu. A `list.add(a, b)` sa dva argumenta znači „ubaci `b` na poziciju `a`“, ne „dodaj oba“.
+- Lista iz `asList` ima fiksnu veličinu (ne može `add`/`remove` na nju). Ako treba da raste: `new ArrayList<>(Arrays.asList(...))`.
+
+### `continue` vs `break`
+```java
+for (int i = 0; i < n; i++) {
+    if (i > 0 && nums[i] == nums[i - 1]) {
+        continue;   // preskoči OVO i, ide odmah na i++
+    }
+    ...
+}
+```
+- `continue`: ostatak tela petlje se ne izvrši za ovaj krug, petlja ide dalje.
+- `break`: petlja se završi skroz, sledeći krugovi se ne rade.
 
 ---
 
@@ -527,4 +577,5 @@ for (int x : seen) { ... }   // prolazak, redosled nije garantovan
 | Top K Frequent | 1) prebroj: `Map<broj, koliko puta>` sa `getOrDefault`. 2) „prevrni“ u kutije: `Map<koliko puta, List<broj>>` sa `computeIfAbsent`. 3) broj ponavljanja ne može biti veći od n, pa probaj ključeve od `n` naniže (`containsKey`) i skupljaj brojeve dok ih ne bude k. O(n). Jednostavnije: sortiraj po broju ponavljanja, O(n log n). |
 | Encode and Decode Strings | Bilo koji razdvajač (`,` `-` `#`) može da bude i unutar reči. Zato **ispred svake reči upiši njenu dužinu i `#`**: `["a-b","c"]` → `"3#a-b1#c"`. Encode: `sb.append(s.length()).append('#').append(s)`. Decode: `j = s.indexOf('#', i)`; `len = Integer.parseInt(s.substring(i, j))`; reč = `s.substring(j + 1, j + 1 + len)`; `i = j + 1 + len`. `#` ne smeta u reči, jer reč samo **odbrojiš**, ne tražiš. O(n). |
 | Valid Palindrome | 1. verzija (moja, uz pomoć oko sintakse): prođi kroz string, u `StringBuilder` dodaj samo `Character.isLetterOrDigit(c)` kao `Character.toLowerCase(c)`, pa dva pokazivača nad očišćenim tekstom (`left = 0`, `right = sb.length() - 1`, **posle** čišćenja). `return true` tek **posle** petlje, kad su svi parovi provereni. O(n) vreme, O(n) memorija. |
-| | |
+| Two Sum II | Niz je **sortiran** → dva pokazivača: `i = 0`, `j = n - 1`, `while (i < j)`. Zbir == target → vrati; > target → `j--`; < target → `i++`. `if / else if / else`: u svakom krugu pomeri **samo jedan**. ZAMKA: zadatak broji od 1 → `return new int[] {i + 1, j + 1}`. **Pročitaj u primeru od čega se broji.** O(n) vreme, O(1) memorija. |
+| 3Sum | `Arrays.sort`, pa `for` fiksira `nums[i]`, a na ostatku je Two Sum II za zbir `-nums[i]` (`j = i + 1`, `k = n - 1`). Kad nađeš: `result.add(Arrays.asList(...))`, pa `j++` i `k--`. Duplikati: `if (i > 0 && nums[i] == nums[i - 1]) continue;` i posle nalaska `while (j < k && nums[j] == nums[j - 1]) j++;`. U `while` se `i` nikad ne menja. Vraćaš **vrednosti**, ne indekse. O(n²). |
