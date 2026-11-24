@@ -10,7 +10,7 @@ Java metode i trikovi iz zadataka, **grupisano po temi** (ne po danu kad sam uč
 
 1. [Kako rešavam zadatak](#kako-rešavam-zadatak): šta intervjuer gleda, 6 koraka, komunikacija
 2. [Stringovi](#stringovi): `length`, `charAt`, `toCharArray`, `c - 'a'`, `Character.isLetterOrDigit` / `toLowerCase`, `indexOf`, `substring`, `Integer.parseInt`, [StringBuilder](#stringbuilder)
-3. [Nizovi](#nizovi): `Arrays.sort`, `Arrays.equals`, `Arrays.toString`, for-each, `new int[...]`
+3. [Nizovi](#nizovi): `Arrays.sort`, `Arrays.equals`, `Arrays.toString`, for-each, `new int[...]`, [`Math.min` / `Math.max`](#mathmina-b--mathmaxa-b)
 4. [Liste i petlje](#liste-i-petlje): `List<List<Integer>>`, `Arrays.asList`, `continue` vs `break`
 5. [Hash mape i setovi: kad i zašto](#hash-mape-i-setovi-kad-i-zašto): poređenje, složenost, ključne reči u zadatku
    - [HashMap](#hashmap): metode, prolazak kroz mapu, Java 8 metode (`computeIfAbsent`, grupisanje), [lambda izrazi](#lambda-izrazi), [kako radi iznutra](JAVA_THEORY.md#2-kako-hashmap-radi-iznutra)
@@ -261,6 +261,16 @@ Pravi novi niz sa tačno tim vrednostima, i odmah može da se vrati.
 return new int[] {seen.get(fali), i};   // npr. [0, 1]
 ```
 - Ne postoji `niz[a, b]`. Uglaste zagrade posle imena čitaju **jedan** element: `niz[0]`.
+
+### `Math.min(a, b)` / `Math.max(a, b)`
+Izvor: zadatak Container With Most Water. Vrati manji / veći od **dva** broja. Ne treba import (`java.lang`).
+```java
+int nizi = Math.min(height[left], height[right]);   // Math.min(1, 7) → 1
+max = Math.max(max, povrsina);                      // zapamti najveći do sad
+```
+- `max = Math.max(max, x)` je kraće od `if (x > max) max = x;` i radi isto. Tipičan način da pamtiš najbolji rezultat u petlji.
+- Samo dva argumenta. Za tri: `Math.max(a, Math.max(b, c))`.
+- Za ceo niz ne postoji `Math.max(niz)`; ide petlja (ili `Arrays.stream(niz).max().getAsInt()`).
 
 ---
 
@@ -578,4 +588,5 @@ for (int x : seen) { ... }   // prolazak, redosled nije garantovan
 | Encode and Decode Strings | Bilo koji razdvajač (`,` `-` `#`) može da bude i unutar reči. Zato **ispred svake reči upiši njenu dužinu i `#`**: `["a-b","c"]` → `"3#a-b1#c"`. Encode: `sb.append(s.length()).append('#').append(s)`. Decode: `j = s.indexOf('#', i)`; `len = Integer.parseInt(s.substring(i, j))`; reč = `s.substring(j + 1, j + 1 + len)`; `i = j + 1 + len`. `#` ne smeta u reči, jer reč samo **odbrojiš**, ne tražiš. O(n). |
 | Valid Palindrome | 1. verzija (moja, uz pomoć oko sintakse): prođi kroz string, u `StringBuilder` dodaj samo `Character.isLetterOrDigit(c)` kao `Character.toLowerCase(c)`, pa dva pokazivača nad očišćenim tekstom (`left = 0`, `right = sb.length() - 1`, **posle** čišćenja). `return true` tek **posle** petlje, kad su svi parovi provereni. O(n) vreme, O(n) memorija. |
 | Two Sum II | Niz je **sortiran** → dva pokazivača: `i = 0`, `j = n - 1`, `while (i < j)`. Zbir == target → vrati; > target → `j--`; < target → `i++`. `if / else if / else`: u svakom krugu pomeri **samo jedan**. ZAMKA: zadatak broji od 1 → `return new int[] {i + 1, j + 1}`. **Pročitaj u primeru od čega se broji.** O(n) vreme, O(1) memorija. |
+| Container With Most Water | Biraš dva zida; voda = `(right - left) * Math.min(height[left], height[right])`. Kreni od najšire posude (`left = 0`, `right = n - 1`), pamti `max`, pa pomeri **niži** zid: viši ne može da pomogne, jer voda zavisi od nižeg, a širina se smanjuje. Ne moraju to biti dva najviša zida (visoki susedi = uska posuda). ZAMKA: širina je `right - left`, ne `left - right` (negativno!). O(n) vreme, O(1) memorija. |
 | 3Sum | `Arrays.sort`, pa `for` fiksira `nums[i]`, a na ostatku je Two Sum II za zbir `-nums[i]` (`j = i + 1`, `k = n - 1`). Kad nađeš: `result.add(Arrays.asList(...))`, pa `j++` i `k--`. Duplikati: `if (i > 0 && nums[i] == nums[i - 1]) continue;` i posle nalaska `while (j < k && nums[j] == nums[j - 1]) j++;`. U `while` se `i` nikad ne menja. Vraćaš **vrednosti**, ne indekse. O(n²). |

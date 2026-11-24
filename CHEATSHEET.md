@@ -132,7 +132,7 @@ while (l < r) {
 Srodni šabloni sa posebnim poglavljima: *Fast and Slow Pointers* i *Sliding Window*.
 
 **Tricks I learned:**
--
+- Container With Most Water: kreni od najšire posude (`l = 0, r = n - 1`) i uvek pomeri **niži** zid. Viši zid ne može da pomogne, jer voda zavisi od nižeg, a širina se samo smanjuje.
 
 ---
 

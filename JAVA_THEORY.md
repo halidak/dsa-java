@@ -9,6 +9,7 @@ Teorija za intervju (Java core, kolekcije, kasnije concurrency, Spring, JPA…),
 1. [Stringovi](#1-stringovi): [nepromenljivost](#string-je-nepromenljiv-immutable), [String pool](#string-pool), [zašto StringBuilder](#zašto-stringbuilder), [StringBuilder vs StringBuffer](#stringbuilder-vs-stringbuffer)
 2. [Kako HashMap radi iznutra](#2-kako-hashmap-radi-iznutra): kante, kolizije, treeify, load factor
 3. [equals i hashCode](#3-equals-i-hashcode): `==` vs `equals`, ugovori, zašto oba, `Objects.hash`, nasleđivanje vs kompozicija, kada override
+4. [Comparable i Comparator](#4-comparable-i-comparator): `compareTo`/`compare`, prirodni redosled, `Comparator.comparing`, `thenComparing`/`reversed`, zamka sa oduzimanjem, kada koji
 
 ---
 
@@ -359,3 +360,149 @@ Sad `Money` i `Voucher` nisu u srodstvu, pa `cash.equals(voucher)` i `voucher.eq
 - *Mogu li dva različita objekta imati isti `hashCode`?* Da, to je kolizija. Ali jednaki objekti **moraju** imati isti hash.
 - *Zašto nasleđivanje može da pokvari `equals`?* Podklasa sa dodatnim poljem krši simetričnost. Rešenje je kompozicija ili `final`.
 - *Zašto je `String` dobar ključ?* Nepromenljiv je, ima dobar `equals`/`hashCode`, a hash se kešira.
+
+---
+
+## 4. Comparable i Comparator
+
+> Izvor: [Baeldung – Comparator and Comparable in Java](https://www.baeldung.com/java-comparator-comparable), delovi 1–6. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja (`thenComparing`, `reversed`, `TreeMap`…), jer se često pitaju na intervjuu.
+
+**Ukratko:** da bi Java sortirala tvoje objekte, mora da zna kako da uporedi dva objekta. Postoje dva načina da joj to kažeš:
+- **`Comparable`**: klasa **sama** kaže kako se njeni objekti porede. To je jedan, **prirodni redosled** (natural ordering), napisan u samoj klasi.
+- **`Comparator`**: poređenje je u **posebnom objektu**, van klase. Može ih biti koliko hoćeš (po imenu, po godinama, po rangu…), a biraš koji ćeš proslediti pri sortiranju.
+
+### 4.1 Zašto uopšte?
+
+Brojeve i stringove Java već zna da sortira, jer `Integer` i `String` već implementiraju `Comparable`. Za **tvoju** klasu ne zna.
+
+Primer iz članka: klasa `Player` sa poljima `ranking` (int), `name` (String) i `age` (int). Ako napraviš listu igrača i pozoveš `Collections.sort(lista)`, dobiješ **grešku pri kompajliranju**: `Collections.sort` traži listu elemenata koji su `Comparable`, a `Player` to nije. Java ne pogađa da li da sortira po rangu, imenu ili godinama.
+
+### 4.2 `compareTo` i `compare`: šta vraćaju
+
+Obe metode vraćaju `int`, a važan je samo **znak** broja:
+
+| Rezultat | Značenje |
+|---|---|
+| **negativan** (< 0) | prvi objekat ide **pre** drugog („manji je“) |
+| **0** | jednaki su (za redosled) |
+| **pozitivan** (> 0) | prvi objekat ide **posle** drugog („veći je“) |
+
+Nije bitno da li je to -1 ili -500, bitan je samo znak. **Trik za pamćenje:** zamisli da računaš `a - b`. Ako je `a < b`, dobiješ negativan broj. Ali **nemoj** ga stvarno tako računati (vidi [4.6](#46-zamka-trik-sa-oduzimanjem)).
+
+### 4.3 `Comparable`: prirodni redosled u samoj klasi
+
+Klasa implementira `Comparable<Player>` i jednu metodu, `compareTo`, koja poredi **`this`** sa **drugim** objektom:
+
+```java
+public class Player implements Comparable<Player> {
+    private int ranking;
+    private String name;
+    private int age;
+    // konstruktor, getteri...
+
+    @Override
+    public int compareTo(Player other) {
+        return Integer.compare(this.ranking, other.ranking);   // prirodni redosled: po rangu
+    }
+}
+
+Collections.sort(tim);   // sad radi: sortira po rangu, rastuće
+```
+
+- `java.lang.Comparable`, jedna metoda: `int compareTo(T other)`.
+- Samo **jedan** redosled po klasi. Ako sutra treba sortiranje po godinama, `compareTo` ne možeš imati dva puta.
+- Ko koristi prirodni redosled *(van članka)*: `Collections.sort(lista)`, `lista.sort(null)`, `Arrays.sort(niz objekata)`, `TreeSet`, `TreeMap` (ključevi), `PriorityQueue`. Zato `Arrays.sort(nums)` u 3Sum radi bez ikakvog komparatora: `int` brojevi imaju prirodni redosled.
+
+### 4.4 `Comparator`: poređenje van klase
+
+`java.util.Comparator`, metoda `int compare(T a, T b)` poredi **dva** objekta koja dobije spolja. Klasa `Player` se ne dira.
+
+```java
+public class PlayerAgeComparator implements Comparator<Player> {
+    @Override
+    public int compare(Player a, Player b) {
+        return Integer.compare(a.getAge(), b.getAge());
+    }
+}
+
+Collections.sort(tim, new PlayerAgeComparator());      // po godinama
+Collections.sort(tim, new PlayerRankingComparator());  // po rangu
+```
+
+Comparator se prosleđuje kao **drugi argument** u `Collections.sort(lista, comparator)` (ili `lista.sort(comparator)`).
+
+### 4.5 Java 8: lambda i `Comparator.comparing`
+
+Ne moraš da praviš posebnu klasu. `Comparator` ima samo jednu apstraktnu metodu (functional interface), pa može lambda:
+
+```java
+// lambda: (a, b) -> broj
+Comparator<Player> poGodinama = (a, b) -> Integer.compare(a.getAge(), b.getAge());
+
+// još kraće: Comparator.comparing + method reference na getter
+Comparator<Player> poRangu = Comparator.comparing(Player::getRanking);
+
+tim.sort(poRangu);
+```
+
+`Comparator.comparing(Player::getRanking)` čita se kao „uporedi igrače po onome što vrati `getRanking`“.
+
+**Kombinovanje** *(van članka, često u praksi i na intervjuu)*:
+
+```java
+tim.sort(Comparator.comparing(Player::getRanking).reversed());   // opadajuće
+tim.sort(Comparator.comparing(Player::getAge)
+                   .thenComparing(Player::getName));             // po godinama, pa po imenu
+tim.sort(Comparator.comparingInt(Player::getAge));               // bez boxing-a za int
+
+Integer[] brojevi = {3, 1, 2};
+Arrays.sort(brojevi, Comparator.reverseOrder());                 // opadajuće (radi za Integer[], NE za int[])
+```
+
+Veza sa LeetCode-om: `PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[1] - b[1])` viđaš često, ali je bolje `Integer.compare(a[1], b[1])` (vidi sledeći deo).
+
+### 4.6 Zamka: trik sa oduzimanjem
+
+Primamljivo je napisati:
+
+```java
+return a.getAge() - b.getAge();   // NE!
+```
+
+Radi za male brojeve, ali za velike ili negativne vrednosti oduzimanje **prelije** (overflow) opseg `int`-a i dobiješ **pogrešan znak**. Članak pokazuje primer sa `Integer.MAX_VALUE` i `-1`:
+
+```
+Integer.MAX_VALUE - (-1)  =  2147483647 + 1  →  prelije se u -2147483648  (negativno!)
+```
+
+Iako je `MAX_VALUE` daleko veći od `-1`, rezultat je negativan, pa komparator kaže „manji je“. Sortiranje je pogrešno, a izuzetak se ne baci.
+
+**Pravilo:** uvek `Integer.compare(a, b)` (ili `Long.compare`, `Double.compare`) ili `Comparator.comparingInt(...)`. Nikad oduzimanje.
+
+### 4.7 Comparable vs Comparator: kada koji
+
+| | `Comparable` | `Comparator` |
+|---|---|---|
+| Paket | `java.lang` | `java.util` |
+| Metoda | `compareTo(T other)`: `this` vs drugi | `compare(T a, T b)`: dva spolja |
+| Gde je kod | **u samoj klasi** | u **posebnoj** klasi ili lambdi |
+| Koliko redosleda | **jedan** (prirodni) | **koliko hoćeš** |
+| Mora da menja klasu | da | ne |
+| Kada | postoji jedan očigledan podrazumevani redosled (brojevi, datumi, `Money` po iznosu) | sve ostalo |
+
+Razlozi za `Comparator` iz članka:
+1. **Ne možeš da menjaš klasu** (klasa iz biblioteke, tuđ kod).
+2. **Ne želiš dodatni kod u domenskoj klasi** (entitet ne treba da zna kako ga ekran sortira).
+3. **Treba ti više redosleda**, a `Comparable` daje samo jedan.
+
+*(van članka)* Poželjno je da `compareTo` bude **u skladu sa `equals`**: `compareTo == 0` tačno onda kad `equals` vrati `true`. Ako nije, `TreeSet`/`TreeMap` (gledaju `compareTo`) i `HashSet`/`HashMap` (gledaju `equals`/`hashCode`, vidi [3. equals i hashCode](#3-equals-i-hashcode)) se ponašaju različito. Na primer, `TreeSet` sa komparatorom „po godinama“ izbaci drugog igrača istih godina kao „duplikat“.
+
+### Pitanja za intervju
+
+- *Razlika između `Comparable` i `Comparator`?* `Comparable` je prirodni redosled u samoj klasi (`compareTo`, jedan). `Comparator` je poređenje spolja (`compare`, koliko hoćeš), a klasa se ne menja.
+- *Šta vraća `compareTo`?* Negativno ako je `this` pre drugog, 0 ako su jednaki, pozitivno ako je posle. Bitan je samo znak.
+- *Zašto ne `return a - b;`?* Overflow za velike ili negativne brojeve daje pogrešan znak. Koristi se `Integer.compare`.
+- *Kako sortirati po dva polja, ili opadajuće?* `Comparator.comparing(X::getA).thenComparing(X::getB)`, pa `.reversed()`.
+- *Šta se desi sa `Collections.sort` nad klasom koja nije `Comparable`?* Greška pri kompajliranju. Treba implementirati `Comparable` ili proslediti `Comparator`.
+- *Koje kolekcije koriste prirodni redosled?* `TreeSet`, `TreeMap`, `PriorityQueue`, `Collections.sort`, `Arrays.sort`. Svakoj se može dati i `Comparator`.
+- *Zašto `compareTo` treba da se slaže sa `equals`?* Inače se sortirane i hash kolekcije različito ponašaju (`TreeSet` vs `HashSet`).
