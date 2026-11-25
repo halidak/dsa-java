@@ -154,8 +154,51 @@ for (int r = 0; r < s.length(); r++) {
 - Fixed-size window: add `nums[r]`, and once `r >= k`, remove `nums[r - k]`.
 - Sliding Window Maximum: a monotonic deque that stores indices.
 
+### Kako da prepoznam u zadatku (moje beleške)
+
+> Izvori: *Coding Interview Patterns*, pogl. 5 Sliding Windows, uvod (str. 83–85 u knjizi, PDF str. 99–101); Baeldung, [Sliding Window Algorithm](https://www.baeldung.com/cs/sliding-window-algorithm), delovi 1–3 i 5.
+
+**Ideja:** podvrsta Two Pointers. Dva pokazivača, `left` i `right`, su granice **prozora**, tj. podniza ili podstringa. Prozor klizi kroz niz **samo u jednom smeru**: pokazivači se nikad ne vraćaju unazad. Naivno se proveravaju svi podnizovi dvema ugnježdenim petljama, što je O(n²) ili gore. Sa prozorom je **O(n)**, jer svaki element jednom uđe u prozor i jednom izađe iz njega.
+
+**Rečnik (CIP):**
+- **expand** (proširi) = pomeri `right`
+- **shrink** (suzi) = pomeri `left`
+- **slide** (pomeri prozor) = pomeri oba; to je isto što i expand + shrink u istom koraku
+
+**Uslov (Baeldung):** podatak o prozoru (zbir, broj pojavljivanja...) mora da može da se **ažurira** kad element uđe i kad izađe, bez računanja celog prozora iz početka.
+
+**Signali u zadatku:**
+- **uzastopni** (contiguous) podniz ili podstring
+- podniz **zadate dužine k** → fiksni prozor
+- **najduži / najkraći** podniz koji ispunjava uslov → dinamički prozor
+- brute force bi bile dve petlje „za svaki početak, za svaki kraj“
+
+**1. Fiksni prozor (dužina k je poznata):**
+Prozor dužine k koji prođe ceo niz sigurno vidi **svaki** podniz dužine k.
+Baeldung primer: najveći zbir k uzastopnih elemenata. Naivno je O(n·k), jer se svaki zbir računa iz početka. Sa prozorom saberem prvih k, pa na svakom koraku dodam element koji ulazi i oduzmem onaj koji izlazi: `sum += nums[r] - nums[r - k]`. To je O(n).
+
+```java
+int sum = 0, best = Integer.MIN_VALUE;
+for (int r = 0; r < nums.length; r++) {
+    sum += nums[r];                           // ulazi sa desne strane
+    if (r >= k) sum -= nums[r - k];           // izlazi sa leve strane
+    if (r >= k - 1) best = Math.max(best, sum); // prozor ima tačno k elemenata
+}
+```
+
+**2. Dinamički prozor (dužina se menja):**
+Kad tražim **najduži** podniz koji ispunjava uslov:
+- prozor ispunjava uslov → proširi ga (`right++`), možda postoji i duži
+- uslov je prekršen → sužavaj (`left++`) dok ponovo ne bude ispunjen
+
+Šablon je gore (`while (window is invalid) left++`). Prvo suzi dok prozor ne postane ispravan, pa ga obradi (`r - l + 1` je dužina), pa proširi.
+
+**Fiksni ili dinamički? (Baeldung 5):** svi prozori su iste, poznate dužine → fiksni. Dužinu određuje uslov → dinamički.
+
+**Primer iz prakse (CIP):** bafer kod video strimovanja. Plejer skida delove videa u bafer, a prozor određuje koji deo je baferovan. Prozor klizi napred dok video ide, a veličina mu se menja prema brzini mreže.
+
 **Tricks I learned:**
--
+- Best Time to Buy and Sell Stock: `buy` = najjeftiniji dan do sad. Kad nađeš jeftiniji dan, skoči DIREKTNO na njega (`buy = sell`), ne `buy++`. Kad je profit dobar, `buy` se ne dira.
 
 ---
 
