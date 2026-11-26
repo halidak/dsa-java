@@ -199,6 +199,7 @@ Kad tražim **najduži** podniz koji ispunjava uslov:
 
 **Tricks I learned:**
 - Best Time to Buy and Sell Stock: `buy` = najjeftiniji dan do sad. Kad nađeš jeftiniji dan, skoči DIREKTNO na njega (`buy = sell`), ne `buy++`. Kad je profit dobar, `buy` se ne dira.
+- Longest Substring Without Repeating Characters: dinamički prozor + `HashSet<Character>` sa znakovima iz prozora. Novi znak već u setu → **`while`** (ne `if`!) izbacuj `s.charAt(left)` i `left++` dok ga ne bude; pa `add`, pa `max = Math.max(max, right - left + 1)` u SVAKOM koraku. Sa `if` izbaciš samo jedan znak i prozor ostane neispravan (`"abba"` → 3 umesto 2).
 
 ---
 

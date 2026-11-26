@@ -38,25 +38,22 @@ public class ValidPalindrome {
 
         int left = 0;
         int right = str.length() - 1;
-
-       while(left < right){
-        while(left < right && !Character.isLetterOrDigit(left)){
+    
+        while (left < right) {
+            while (left < right && !Character.isLetterOrDigit(str.charAt(left))) {
+                left++;
+            }
+            while (left < right && !Character.isLetterOrDigit(str.charAt(right))) {
+                right--;
+            }
+    
+            if (Character.toLowerCase(str.charAt(left)) != Character.toLowerCase(str.charAt(right))) {
+                return false;
+            }
+    
             left++;
-        }
-
-        while(left < right && !Character.isLetterOrDigit(right)){
             right--;
         }
-
-        if(Character.toLowerCase(str.charAt(left)) != Character.toLowerCase(right)){
-            return false;
-        }
-
-        left++;
-        right--;
-       }
-
-       return  true;
-        
+        return true;
     }
 }

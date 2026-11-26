@@ -573,6 +573,7 @@ for (int x : seen) { ... }   // prolazak, redosled nije garantovan
 | `put(k, v)` | `add(x)` |
 
 - Greška koju sam pravila: `Map<Integer>` ne postoji, mapa uvek ima dva tipa. Uz `HashSet` ide `Set`.
+- **Zamka `int` umesto `char`** (Longest Substring): set znakova je `HashSet<Character>`, a znak se čuva kao `char c = s.charAt(i);`. Sa `int c = s.charAt(i);` → `seen.add(c)` **ne kompajlira se** (`int` ne može u `Character`), a `seen.contains(c)` se kompajlira, ali traži `Integer` i **uvek vrati `false`**. Ista porodica grešaka kao indeks umesto znaka u `Character` metodama.
 
 ---
 
@@ -590,3 +591,4 @@ for (int x : seen) { ... }   // prolazak, redosled nije garantovan
 | Two Sum II | Niz je **sortiran** → dva pokazivača: `i = 0`, `j = n - 1`, `while (i < j)`. Zbir == target → vrati; > target → `j--`; < target → `i++`. `if / else if / else`: u svakom krugu pomeri **samo jedan**. ZAMKA: zadatak broji od 1 → `return new int[] {i + 1, j + 1}`. **Pročitaj u primeru od čega se broji.** O(n) vreme, O(1) memorija. |
 | Container With Most Water | Biraš dva zida; voda = `(right - left) * Math.min(height[left], height[right])`. Kreni od najšire posude (`left = 0`, `right = n - 1`), pamti `max`, pa pomeri **niži** zid: viši ne može da pomogne, jer voda zavisi od nižeg, a širina se smanjuje. Ne moraju to biti dva najviša zida (visoki susedi = uska posuda). ZAMKA: širina je `right - left`, ne `left - right` (negativno!). O(n) vreme, O(1) memorija. |
 | 3Sum | `Arrays.sort`, pa `for` fiksira `nums[i]`, a na ostatku je Two Sum II za zbir `-nums[i]` (`j = i + 1`, `k = n - 1`). Kad nađeš: `result.add(Arrays.asList(...))`, pa `j++` i `k--`. Duplikati: `if (i > 0 && nums[i] == nums[i - 1]) continue;` i posle nalaska `while (j < k && nums[j] == nums[j - 1]) j++;`. U `while` se `i` nikad ne menja. Vraćaš **vrednosti**, ne indekse. O(n²). |
+| Longest Substring Without Repeating Characters | Dinamički sliding window: `left`, `right` i `HashSet<Character> seen` = znakovi koji su SAD u prozoru. Za svaki `right`: `char c = s.charAt(right)`; **`while (seen.contains(c))`** → `seen.remove(s.charAt(left)); left++;` (izbacuj sa leve strane dok duplikat ne izađe; **ne** `removeAll`, **ne** `if`); pa `seen.add(c)`; pa `max = Math.max(max, right - left + 1)`. Kod duplikata se ne staje, prozor se suzi i ide dalje. O(n) vreme (svaki znak jednom uđe i najviše jednom izađe), O(k) memorija, k = broj različitih znakova. |
