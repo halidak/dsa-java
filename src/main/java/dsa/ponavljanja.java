@@ -1,6 +1,5 @@
 package dsa;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -272,5 +271,30 @@ public class ponavljanja {
         }
 
         return true;
+    }
+
+
+      // prices = [7,1,5,3,6,4]  ->  5   (kupi dana 1 po 1, prodaj dana 4 po 6)
+    // prices = [7,6,4,3,1]    ->  0   (nema profita, ne kupuješ)
+    // Kupuješ JEDNOG dana, prodaješ nekog KASNIJEG dana. Vrati najveći profit (ili 0).
+    // 1 <= n <= 10^5, 0 <= prices[i] <= 10^4
+    public int maxProfit(int[] prices) {
+        int buy = 0;
+        int max = 0;
+
+        for(int sell = 1; sell < prices.length; sell++){
+            if(prices[sell] > prices[buy]){
+                int profit = prices[sell] - prices[buy];
+                if(profit > max){
+                    max = profit;
+                }
+            }
+
+            else {
+                buy = sell;
+            }
+        }
+
+        return max;
     }
 }

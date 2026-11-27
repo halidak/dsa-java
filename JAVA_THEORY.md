@@ -10,6 +10,8 @@ Teorija za intervju (Java core, kolekcije, kasnije concurrency, Spring, JPA…),
 2. [Kako HashMap radi iznutra](#2-kako-hashmap-radi-iznutra): kante, kolizije, treeify, load factor
 3. [equals i hashCode](#3-equals-i-hashcode): `==` vs `equals`, ugovori, zašto oba, `Objects.hash`, nasleđivanje vs kompozicija, kada override
 4. [Comparable i Comparator](#4-comparable-i-comparator): `compareTo`/`compare`, prirodni redosled, `Comparator.comparing`, `thenComparing`/`reversed`, zamka sa oduzimanjem, kada koji
+5. [ArrayList vs LinkedList](#5-arraylist-vs-linkedlist): kako su napravljene iznutra, složenost (dodavanje, pristup, brisanje), kada koja
+6. [Stek u Javi: `Stack` vs `Deque`](#6-stek-u-javi-stack-vs-deque): LIFO, klasa vs interfejs, `synchronized`, redosled iteracije, zamka (obe kvare LIFO), zašto `ArrayDeque`
 
 ---
 
@@ -506,3 +508,157 @@ Razlozi za `Comparator` iz članka:
 - *Šta se desi sa `Collections.sort` nad klasom koja nije `Comparable`?* Greška pri kompajliranju. Treba implementirati `Comparable` ili proslediti `Comparator`.
 - *Koje kolekcije koriste prirodni redosled?* `TreeSet`, `TreeMap`, `PriorityQueue`, `Collections.sort`, `Arrays.sort`. Svakoj se može dati i `Comparator`.
 - *Zašto `compareTo` treba da se slaže sa `equals`?* Inače se sortirane i hash kolekcije različito ponašaju (`TreeSet` vs `HashSet`).
+
+---
+
+## 5. ArrayList vs LinkedList
+
+> Izvor: [Baeldung – ArrayList vs. LinkedList](https://www.baeldung.com/java-arraylist-linkedlist), delovi 1–4. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja i prakse, jer se često pitaju na intervjuu.
+
+**Ukratko:** obe implementiraju `List` i imaju iste metode (`add`, `get`, `remove`…), ali su **iznutra potpuno različite**, pa im je i brzina različita. Kad znaš kako su napravljene, sve ostalo (složenost, kada koja) samo sledi.
+- **`ArrayList`** = niz iza scene. Brz pristup po indeksu.
+- **`LinkedList`** = lanac čvorova. Brzo dodavanje na krajeve, spor pristup po indeksu.
+
+### 5.1 `ArrayList`: niz iza scene
+
+Iznutra drži običan **niz** (backing array). Podrazumevani početni kapacitet je **10**.
+
+**Šta kad se niz napuni?** Niz u Javi ne može da raste. Zato `ArrayList` napravi **novi, veći niz** i **prekopira** sve elemente u njega. *(van članka)* Novi niz je ~1,5× veći od starog.
+
+```java
+List<String> list = new ArrayList<>();       // kapacitet 10
+List<String> big  = new ArrayList<>(10_000); // ako unapred znaš veličinu: nema kopiranja
+```
+
+| Operacija | Složenost | Zašto |
+|---|---|---|
+| `add(x)` na kraj | **O(1)** prosečno, O(n) najgore | obično samo upiše u sledeće slobodno mesto; kad je pun, kopira sve (O(n)). Ali to se dešava retko, pa je **amortizovano O(1)**: n dodavanja ukupno košta O(n) |
+| `get(i)` | **O(1)** uvek | niz: adresa elementa se izračuna direktno |
+| `remove(i)` | O(1) za poslednji, **O(n)** prosečno | svi elementi **posle** `i` se pomeraju jedno mesto ulevo da ne ostane rupa |
+
+**Amortizovano O(1)**, na primeru: ubaciš 10 elemenata (10 × O(1)), 11. izazove kopiranje 10 elemenata, pa još 4 jeftina, pa kopiranje 15… Kopiranja su sve ređa, pa kad se ukupan trošak podeli na sve `add`-ove, ispadne konstanta po jednom. Pojedinačan `add` povremeno može biti spor.
+
+**Kada `ArrayList` (iz članka):**
+- **podrazumevani izbor** za listu
+- mnogo više **čitanja** nego pisanja
+- podjednako čitanja i pisanja, **ako znaš maksimalnu veličinu**: postaviš početni kapacitet i izbegneš kopiranja
+
+**Ograničenje:** niz se indeksira sa `int`, pa najviše ~2³¹ − 1 elemenata.
+
+### 5.2 `LinkedList`: lanac čvorova
+
+Iznutra je **dvostruko povezana lista** (doubly linked list). Svaki **čvor** (node) ima tri stvari: **element**, pokazivač na **sledeći** (`next`) i na **prethodni** (`prev`) čvor. Sama lista pamti **prvi** (`first`, head) i **poslednji** (`last`, tail) čvor.
+
+```
+null ← [A] ⇄ [B] ⇄ [C] → null
+        ↑               ↑
+      first            last
+```
+
+| Operacija | Složenost | Zašto |
+|---|---|---|
+| `add(x)` na kraj | **O(1)** uvek | samo se prevežu pokazivači kod `last`; nema niza, nema kopiranja |
+| `get(i)` | O(1) najbolje, **O(n)** prosečno | nema pristupa po indeksu: mora da **ide čvor po čvor**, od bližeg kraja (`first` ili `last`) |
+| `remove(i)` | O(1) najbolje, **O(n)** prosečno | samo brisanje je prevezivanje 2 pokazivača (O(1)), ali **pronalaženje** čvora je O(n), i to odlučuje |
+
+**Kada `LinkedList` (iz članka):**
+- dodavanja je **mnogo više** od čitanja
+- često pristupaš **prvom ili poslednjem** elementu: `LinkedList` implementira i **`Deque`** (red sa dva kraja), pa ima `addFirst`, `addLast`, `pollFirst`, `pollLast`, `peekFirst`… sve O(1)
+- primer iz članka: **događaji vremenske serije** koji stižu u naletima (mnogo upisa odjednom), a povremeno se pročitaju svi redom → `LinkedList`
+
+### 5.3 Poređenje
+
+| | `ArrayList` | `LinkedList` |
+|---|---|---|
+| Iznutra | niz | dvostruko povezani čvorovi |
+| `get(i)` | **O(1)** | O(n) |
+| `add(x)` na kraj | O(1) amortizovano | **O(1)** uvek |
+| `remove(i)` / ubacivanje u sredinu | O(n) (pomeranje) | O(n) (traženje) |
+| Na početak (`add(0, x)`, `addFirst`) | O(n) (sve se pomera) | **O(1)** |
+| Implementira `Deque` | ne | **da** |
+| Kada | podrazumevano, mnogo čitanja | mnogo dodavanja, rad sa krajevima |
+
+**Zamka:** „ubacivanje u sredinu je O(1) kod `LinkedList`“ nije tačno za `add(i, x)`. Samo prevezivanje je O(1), ali do pozicije `i` mora da se dođe, a to je O(n).
+
+### 5.4 *(van članka)* Šta se još pita
+
+- **Memorija:** svaki čvor `LinkedList`-e je poseban objekat sa dva dodatna pokazivača, pa troši **više memorije** po elementu od `ArrayList`-e.
+- **Keš procesora:** elementi niza su jedan do drugog u memoriji, pa procesor brže prolazi kroz `ArrayList`. Čvorovi su razbacani po memoriji. Zato je `ArrayList` u praksi često brža **čak i kad je O isto**.
+- **Za red/stek** (queue, stack) u Javi se danas preporučuje **`ArrayDeque`**, ne `LinkedList`: isti `Deque` metodi, brži, manje memorije. (Stack i Queue zadaci: CHEATSHEET → Stack.)
+- **`LinkedHashMap`** ne treba mešati sa `LinkedList`: to je HashMap koji pamti redosled ubacivanja, osnova za **LRU keš** (zadatak LRU Cache, nedelja 3).
+- Ni jedna ni druga **nije thread-safe**.
+
+### Pitanja za intervju
+
+- *Razlika između `ArrayList` i `LinkedList`?* `ArrayList` je niz: `get(i)` O(1), dodavanje na kraj amortizovano O(1), brisanje iz sredine O(n) zbog pomeranja. `LinkedList` je dvostruko povezana lista: `get(i)` O(n), dodavanje na krajeve O(1), implementira `Deque`.
+- *Šta se desi kad se `ArrayList` napuni?* Napravi se veći niz i svi elementi se prekopiraju (O(n)), ali retko, pa je `add` amortizovano O(1).
+- *Šta znači amortizovano O(1)?* Pojedinačna operacija ponekad košta O(n), ali n operacija ukupno košta O(n), pa je u proseku O(1) po operaciji.
+- *Zašto je `get(i)` spor kod `LinkedList`?* Nema indeksa: ide čvor po čvor od bližeg kraja.
+- *Koju biraš podrazumevano i zašto?* `ArrayList`: brz pristup, manje memorije, bolja za keš procesora. `LinkedList` samo kad često dodaješ/skidaš sa krajeva (a i tada je obično bolji `ArrayDeque`).
+- *Kako izbeći kopiranja kod `ArrayList`?* Zadaj početni kapacitet: `new ArrayList<>(n)`.
+
+---
+
+## 6. Stek u Javi: `Stack` vs `Deque`
+
+> Izvor: [Baeldung – Java Deque vs. Stack](https://www.baeldung.com/java-deque-vs-stack), delovi 1–6. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja. Metode steka: [JAVA_NOTES → Stek](JAVA_NOTES.md#stek-arraydeque). Šablon: [CHEATSHEET → Stack](CHEATSHEET.md#stack).
+
+**Ukratko:** stek (stack) je **LIFO**: *last in, first out*, poslednji ubačen izlazi prvi (kao gomila tanjira: stavljaš i skidaš samo sa vrha). Prave operacije steka su samo tri: `push` (stavi na vrh), `pop` (skini sa vrha), `peek` (pogledaj vrh bez skidanja).
+U Javi postoje dva načina: stara **klasa `Stack`** i **interfejs `Deque`** (Java 1.6). I sama dokumentacija klase `Stack` kaže da `Deque` daje potpuniji i dosledniji skup LIFO operacija i da njega treba koristiti.
+
+```java
+Deque<Character> stack = new ArrayDeque<>();   // ovako se pravi stek danas
+// Stack<Character> stack = new Stack<>();     // staro, ne koristi
+```
+
+### 6.1 Klasa vs interfejs
+
+- **`Stack`** je **klasa** koja nasleđuje `Vector<E>`. Java nema višestruko nasleđivanje klasa, pa klasa koja već nasleđuje nešto drugo **ne može** da nasledi i `Stack`.
+  Primer iz članka: `UserActivityStack extends ActivityCollection` ne može da bude i `Stack` bez prepravljanja cele hijerarhije.
+- **`Deque`** je **interfejs**, a klasa može da implementira više interfejsa: `class UserActivityStack extends ActivityCollection implements Deque<UserActivity>` radi.
+- Zaključak: `Deque` je fleksibilniji za objektni dizajn.
+
+### 6.2 `synchronized` i brzina
+
+- `Vector` je **sinhronizovan**: svaka metoda je `synchronized` (thread-safe). `Stack` to nasleđuje od `Vector`-a.
+- `Deque` (npr. `ArrayDeque`) **nije** thread-safe.
+- Zato: kad thread-safety ne treba (skoro uvek, npr. u LeetCode zadatku ili lokalno u metodi), `Deque` može da bude **brži** jer ne plaća zaključavanje.
+- *(van članka)* Isti obrazac kao `StringBuffer` (synchronized, stariji) vs `StringBuilder` (brži): vidi [1. Stringovi](#stringbuilder-vs-stringbuffer).
+
+### 6.3 Redosled pri prolasku (iteracija)
+
+Ubaciš redom `"bottom"`, `"middle"`, `"top"`:
+
+| | Prolazak `for (x : stack)` daje | Logično za stek? |
+|---|---|---|
+| `Stack` | bottom → middle → **top** (od dna ka vrhu, kao niz) | ne |
+| `Deque` (`ArrayDeque` kao stek) | **top** → middle → bottom (od vrha ka dnu) | **da** |
+
+### 6.4 Zamka: obe „kvare“ LIFO
+
+Pravi stek dozvoljava samo `push`, `pop`, `peek`. Ali:
+- **`Stack`** je iza scene niz (`Vector`), pa ima i pristup **po indeksu**: `get(0)` čita **dno**, `add(1, x)` ubaci u sredinu, `remove(1)` obriše iz sredine → LIFO pravilo prekršeno.
+- **`Deque`** nema indekse, ali ima **dva kraja**: `addLast(x)` ubaci na **dno**, `removeLast()` skine sa dna → ni on nije čist LIFO.
+- Rešenje iz članka, ako baš treba strogo: sopstveni interfejs `LifoStack<E> extends Collection<E>` sa samo `push`, `pop`, `peek`, i klasa `ArrayLifoStack` koja **iznutra drži `ArrayDeque`** i koristi samo jedan kraj (`push` → `addFirst`, `pop` → `removeFirst`, `peek` → `peekFirst`). Ista ideja kao kompozicija kod equals ([3.8](#38-zamka-nasleđivanje-kvari-simetriju)): umotaš objekat i pokažeš samo ono što sme.
+- U praksi i na intervjuu: `Deque<> stack = new ArrayDeque<>()` i koristiš **samo** `push` / `pop` / `peek` / `isEmpty`.
+
+### 6.5 Kada koji
+
+| | `Stack` | `Deque` (`ArrayDeque`) |
+|---|---|---|
+| Šta je | klasa, nasleđuje `Vector` | interfejs (+ implementacija) |
+| Thread-safe | da (`synchronized`) | ne |
+| Brzina bez više niti | sporiji | **brži** |
+| Iteracija | dno → vrh | **vrh → dno** |
+| Kvari LIFO | pristup po indeksu | operacije na drugom kraju |
+| Koristi | ne (zastarelo) | **da** |
+
+*(van članka)* `ArrayDeque` ne dozvoljava `null` elemente (`push(null)` baca `NullPointerException`), a kao red (queue) se koristi sa `offer` / `poll` (BFS kod stabala i grafova).
+
+### Pitanja za intervju
+
+- *Kako praviš stek u Javi?* `Deque<T> stack = new ArrayDeque<>()`, pa `push`, `pop`, `peek`. Ne `Stack`.
+- *Zašto ne klasa `Stack`?* Nasleđuje `Vector`: sinhronizovana (sporija kad ne treba), klasa umesto interfejsa (nefleksibilno), pristup po indeksu kvari LIFO, i iteracija ide od dna. Dokumentacija sama preporučuje `Deque`.
+- *Da li je `ArrayDeque` thread-safe?* Ne. Ako više niti deli stek, treba sinhronizacija ili konkurentna kolekcija *(van članka: npr. `ConcurrentLinkedDeque`, nedelja o concurrency-ju)*.
+- *Šta je LIFO, a šta FIFO?* LIFO = poslednji unutra, prvi napolje (stek). FIFO = prvi unutra, prvi napolje (red, queue).
+- *Da li `Deque` poštuje LIFO u potpunosti?* Ne, ima operacije na oba kraja (`addLast`, `removeLast`). Strogo LIFO dobiješ omotačem koji pokazuje samo `push`/`pop`/`peek`.

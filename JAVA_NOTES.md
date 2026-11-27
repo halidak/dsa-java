@@ -15,7 +15,8 @@ Java metode i trikovi iz zadataka, **grupisano po temi** (ne po danu kad sam uč
 5. [Hash mape i setovi: kad i zašto](#hash-mape-i-setovi-kad-i-zašto): poređenje, složenost, ključne reči u zadatku
    - [HashMap](#hashmap): metode, prolazak kroz mapu, Java 8 metode (`computeIfAbsent`, grupisanje), [lambda izrazi](#lambda-izrazi), [kako radi iznutra](JAVA_THEORY.md#2-kako-hashmap-radi-iznutra)
    - [HashSet](#hashset): `add`, `contains`, `remove`, HashMap vs HashSet
-6. [Trikovi iz zadataka](#trikovi-iz-zadataka)
+6. [Stek (ArrayDeque)](#stek-arraydeque): `push`, `pop`, `peek`, `isEmpty`
+7. [Trikovi iz zadataka](#trikovi-iz-zadataka)
 
 **Teorija** (String nepromenljivost i pool, kako HashMap radi iznutra, equals i hashCode…) je u posebnom fajlu: [JAVA_THEORY.md](JAVA_THEORY.md).
 
@@ -574,6 +575,41 @@ for (int x : seen) { ... }   // prolazak, redosled nije garantovan
 
 - Greška koju sam pravila: `Map<Integer>` ne postoji, mapa uvek ima dva tipa. Uz `HashSet` ide `Set`.
 - **Zamka `int` umesto `char`** (Longest Substring): set znakova je `HashSet<Character>`, a znak se čuva kao `char c = s.charAt(i);`. Sa `int c = s.charAt(i);` → `seen.add(c)` **ne kompajlira se** (`int` ne može u `Character`), a `seen.contains(c)` se kompajlira, ali traži `Integer` i **uvek vrati `false`**. Ista porodica grešaka kao indeks umesto znaka u `Character` metodama.
+
+---
+
+## Stek (ArrayDeque)
+
+> Izvor: [Baeldung – Java Deque vs. Stack](https://www.baeldung.com/java-deque-vs-stack). Zašto `ArrayDeque`, a ne `Stack`: [JAVA_THEORY → 6. Stek u Javi](JAVA_THEORY.md#6-stek-u-javi-stack-vs-deque).
+
+Stek = LIFO: stavljaš i skidaš samo sa **vrha**.
+
+```java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+Deque<Character> stack = new ArrayDeque<>();   // NE new Stack<>()
+```
+
+| Metoda | Šta radi | Složenost |
+|---|---|---|
+| `push(x)` | stavi `x` na vrh | O(1) |
+| `pop()` | skine i vrati vrh; **prazan stek → `NoSuchElementException`** | O(1) |
+| `peek()` | vrati vrh bez skidanja; prazan stek → `null` | O(1) |
+| `isEmpty()` / `size()` | da li je prazan / koliko elemenata | O(1) |
+
+```java
+stack.push('a');
+stack.push('b');
+stack.peek();      // 'b' (ostaje na steku)
+stack.pop();       // 'b' (skinut)
+stack.pop();       // 'a'
+stack.isEmpty();   // true
+stack.pop();       // baca izuzetak! pre pop proveri isEmpty()
+```
+
+- Tip u `<>` mora biti objekat: `Character`, `Integer`, ne `char`, `int` (autoboxing radi sam: `push('a')`).
+- `null` ne sme u `ArrayDeque`.
 
 ---
 
