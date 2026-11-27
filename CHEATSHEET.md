@@ -220,7 +220,7 @@ for (int i = 0; i < n; i++) {
 - Use `ArrayDeque`, not `Stack` (Stack is synchronized and legacy).
 
 **Tricks I learned:**
--
+- Valid Parentheses: otvorena → `push`. Zatvorena → **prvo** `if (stack.isEmpty()) return false;`, **pa** `char top = stack.pop();` i proveri par (`c == ')' && top != '('` → `false`, isto za `]` i `}`). Na kraju `return stack.isEmpty();` (ostala otvorena = neispravno). Stek pamti **poslednju** otvorenu, a tri `if`-a znaju koja ide uz koju.
 
 ---
 

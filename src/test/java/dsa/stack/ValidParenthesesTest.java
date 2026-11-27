@@ -36,5 +36,33 @@ class ValidParenthesesTest {
         assertFalse(solution.isValid("([)]"));
     }
 
-    // ivične slučajeve dodajemo kad rešiš
+    // --- ivični slučajevi ---
+
+    @Test
+    void onlyOpening() {
+        // ostala nezatvorena zagrada → stek nije prazan na kraju
+        assertFalse(solution.isValid("["));
+    }
+
+    @Test
+    void onlyClosing() {
+        // zatvorena, a stek prazan → pop bi bacio izuzetak
+        assertFalse(solution.isValid("]"));
+    }
+
+    @Test
+    void extraClosingAtEnd() {
+        assertFalse(solution.isValid("())"));
+    }
+
+    @Test
+    void deeplyNested() {
+        assertTrue(solution.isValid("{[()()]}"));
+    }
+
+    @Test
+    void sameCountWrongOrder() {
+        // broj zagrada se slaže, ali redosled ne
+        assertFalse(solution.isValid(")("));
+    }
 }

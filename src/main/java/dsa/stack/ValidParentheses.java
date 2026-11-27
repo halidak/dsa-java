@@ -8,9 +8,12 @@ import java.util.Deque;
  * https://leetcode.com/problems/valid-parentheses/
  *
  * Pattern:    stack
- * Idea:       TODO (popuni kad rešiš)
- * Complexity: TODO
- * Solved:     TODO  ·  confidence: ?/3
+ * Idea:       otvorene zagrade na stek (ArrayDeque). Zatvorena: ako je stek prazan → false;
+ *             inače pop i proveri da je skinuta njen par (3 if-a), ako nije → false.
+ *             Na kraju return stack.isEmpty() (ostala nezatvorena → false).
+ *             PRVO isEmpty, PA pop (pop nad praznim baca izuzetak).
+ * Complexity: O(n) vreme, O(n) memorija (stek)
+ * Solved:     2026-11-27 (20 min)  ·  confidence: 2/3
  */
 public class ValidParentheses {
 
