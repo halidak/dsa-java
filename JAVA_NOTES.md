@@ -15,7 +15,7 @@ Java metode i trikovi iz zadataka, **grupisano po temi** (ne po danu kad sam uč
 5. [Hash mape i setovi: kad i zašto](#hash-mape-i-setovi-kad-i-zašto): poređenje, složenost, ključne reči u zadatku
    - [HashMap](#hashmap): metode, prolazak kroz mapu, Java 8 metode (`computeIfAbsent`, grupisanje), [lambda izrazi](#lambda-izrazi), [kako radi iznutra](JAVA_THEORY.md#2-kako-hashmap-radi-iznutra)
    - [HashSet](#hashset): `add`, `contains`, `remove`, HashMap vs HashSet
-6. [Stek (ArrayDeque)](#stek-arraydeque): `push`, `pop`, `peek`, `isEmpty`
+6. [Stek (ArrayDeque)](#stek-arraydeque): `push`, `pop`, `peek`, `isEmpty`, [`pop` vs `peek`](#pop-vs-peek), [stek kao polje klase](#stek-kao-polje-klase-design-zadaci)
 7. [Trikovi iz zadataka](#trikovi-iz-zadataka)
 
 **Teorija** (String nepromenljivost i pool, kako HashMap radi iznutra, equals i hashCode…) je u posebnom fajlu: [JAVA_THEORY.md](JAVA_THEORY.md).
@@ -611,6 +611,45 @@ stack.pop();       // baca izuzetak! pre pop proveri isEmpty()
 - Tip u `<>` mora biti objekat: `Character`, `Integer`, ne `char`, `int` (autoboxing radi sam: `push('a')`).
 - `null` ne sme u `ArrayDeque`.
 
+### `pop` vs `peek`
+
+Obe vraćaju vrh. Razlika je šta se desi sa stekom:
+
+- `pop()` vrati vrh i **skine** ga → stek je kraći za jedan
+- `peek()` vrati vrh i **ne dira** stek
+
+Analogija: gomila tanjira. `peek` = pogledaš gornji tanjir, `pop` = uzmeš ga.
+
+```java
+// stek [5, 2, 7], vrh je 7
+stack.peek();   // 7, stek i dalje [5, 2, 7]
+stack.peek();   // 7, isto
+stack.pop();    // 7, stek sad [5, 2]
+```
+
+Prazan `ArrayDeque`: `pop()` baca `NoSuchElementException`, `peek()` vraća `null`.
+
+ZAMKA (Min Stack): metoda `top()` koja treba samo da vrati vrh → `return stack.peek();`. Sa `stack.pop()` bi svaki poziv `top()` brisao element: dva `top()` zaredom vrate različite brojeve.
+
+### Stek kao polje klase (design zadaci)
+
+U „design“ zadacima (Min Stack, LRU Cache…) pišeš **celu klasu**, ne jednu metodu. Stek mora da preživi između poziva (`push`, pa `push`, pa `getMin`…), zato je **polje klase**, a ne lokalna promenljiva u metodi.
+
+```java
+public class MinStack {
+    private Deque<Integer> stack;          // polje: deklaracija
+
+    public MinStack() {
+        stack = new ArrayDeque<>();        // pravi se JEDNOM, kad se uradi new MinStack()
+    }
+    // ili sve odjednom: private Deque<Integer> stack = new ArrayDeque<>();
+}
+```
+
+ZAMKE:
+- `Deque<Integer> stack = new ArrayDeque<>();` **unutar** `push` → svaki poziv pravi nov prazan stek i baca stari.
+- U konstruktoru `Deque<Integer> stack = ...` (sa tipom ispred) → nova lokalna promenljiva, polje ostaje `null` → `NullPointerException`.
+
 ---
 
 ## Trikovi iz zadataka
@@ -629,3 +668,4 @@ stack.pop();       // baca izuzetak! pre pop proveri isEmpty()
 | 3Sum | `Arrays.sort`, pa `for` fiksira `nums[i]`, a na ostatku je Two Sum II za zbir `-nums[i]` (`j = i + 1`, `k = n - 1`). Kad nađeš: `result.add(Arrays.asList(...))`, pa `j++` i `k--`. Duplikati: `if (i > 0 && nums[i] == nums[i - 1]) continue;` i posle nalaska `while (j < k && nums[j] == nums[j - 1]) j++;`. U `while` se `i` nikad ne menja. Vraćaš **vrednosti**, ne indekse. O(n²). |
 | Longest Substring Without Repeating Characters | Dinamički sliding window: `left`, `right` i `HashSet<Character> seen` = znakovi koji su SAD u prozoru. Za svaki `right`: `char c = s.charAt(right)`; **`while (seen.contains(c))`** → `seen.remove(s.charAt(left)); left++;` (izbacuj sa leve strane dok duplikat ne izađe; **ne** `removeAll`, **ne** `if`); pa `seen.add(c)`; pa `max = Math.max(max, right - left + 1)`. Kod duplikata se ne staje, prozor se suzi i ide dalje. O(n) vreme (svaki znak jednom uđe i najviše jednom izađe), O(k) memorija, k = broj različitih znakova. |
 | Valid Parentheses | Stek (`Deque<Character> stack = new ArrayDeque<>()`). Otvorena zagrada → `push`. Zatvorena → **prvo** `isEmpty()` (prazan → `false`, a i `pop` nad praznim baca `NoSuchElementException`), **pa** `char top = stack.pop()` i proveri da je njen par: `if (c == ')' && top != '(') return false;` (isto za `]`, `}`). Na kraju `return stack.isEmpty();`, ne `return true` (`"["` bi prošao). ZAMKA: `isEmpty` posle `pop` → `"()"` vraća `false`. O(n) vreme, O(n) memorija. |
+| Min Stack | Design zadatak: `getMin` u O(1). Jedna promenljiva `min` ne radi, jer posle `pop` ne zna koji je minimum bio pre (npr. push 5, 2 pa pop → treba 5). Zato **drugi stek** `minStack` = minimum u svakom trenutku (tabela: levo broj, desno minimum). `push`: `stack.push(val)`; `minStack` prazan → `push(val)`, inače `push(Math.min(val, minStack.peek()))` (**`minStack.peek()`**, ne `stack.peek()`, jer je to upravo ubačen `val`). `pop`: skini sa **oba** (inače `getMin` vrati minimum broja koji više ne postoji). `top`: `stack.peek()` (ne `pop`!). `getMin`: `minStack.peek()`. O(1) vreme za sve, O(n) memorija. |

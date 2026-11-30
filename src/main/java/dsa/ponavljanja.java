@@ -297,4 +297,127 @@ public class ponavljanja {
 
         return max;
     }
+
+
+     // s = "abcabcbb"  ->  3   ("abc")
+    // s = "bbbbb"     ->  1   ("b")
+    // s = "pwwkew"    ->  3   ("wke"; "pwke" NE važi, to je podniz sa preskakanjem, ne podstring)
+    // Vrati dužinu najdužeg PODSTRINGA (uzastopni znakovi) u kom se nijedan znak ne ponavlja.
+    // 0 <= s.length() <= 5 * 10^4, s ima slova, cifre, simbole i razmake
+    public int lengthOfLongestSubstring(String s) {
+        int left = 0;
+        HashSet<Character> seen = new HashSet<>();
+        int count = 0;
+
+        for(int i = 0; i < s.length(); i++){
+            char c = s.charAt(i);
+
+            while(seen.contains(c)){
+                seen.remove(s.charAt(left));
+                left++;
+            }
+
+            seen.add(c);
+            count = Math.max(count, i - left + 1);
+        }
+        return count;
+    }
+
+    public int maxArea(int[] height) {
+        int left = 0;
+        int right = height.length - 1;
+        int max = Math.min(height[left], height[right]) * right;
+
+        while(left < right){
+            int min = Math.min(height[left], height[right]);
+            int temp = min * (right - left);
+            if(temp > max){
+                max = temp;
+            }
+            if(height[left] > height[right]){
+                right--;
+            }
+            else {
+                left++;
+            }
+        }
+
+        return max;
+    }
+
+    //Input: numbers = [2,7,11,15], target = 9
+    // Output: [1,2]
+    // Explanation: The sum of 2 and 7 is 9. Therefore, index1 = 1, index2 = 2. We return [1, 2].
+    public int[] twoSum(int[] numbers, int target) {
+        int left = 0;
+        int right = numbers.length - 1;
+
+        while(left < right){
+            if(numbers[left] + numbers[right] == target){
+                return new int[]{left + 1, right + 1};
+            }
+            else if(numbers[left] + numbers[right] > target){
+                right--;
+            }
+            else if(numbers[left] + numbers[right] < target){
+                left++;
+            }
+        }
+
+        return new int[]{};
+    }
+
+     // ["a-b", "c"]  ->  "3#a-b1#c"
+     public String encodeII(List<String> strs) {
+        StringBuilder sb = new StringBuilder();
+
+        for(String s: strs){
+            sb.append(s.length());
+            sb.append("#");
+            sb.append(s);
+        }
+
+        return sb.toString();
+     }
+
+
+     // "3#a-b1#c"  ->  ["a-b", "c"]
+    public List<String> decodeII(String s) {
+        List<String> result = new ArrayList<>();
+        int i = 0;
+
+        while(i < s.length()){
+            int j = s.indexOf("#", i);
+            int len = Integer.parseInt(s.substring(i, j));
+            String word = s.substring(j + 1, j + len + 1);
+            result.add(word);
+            i = j + len + 1;
+        }
+
+        return result;
+    }
+
+     // s = "abcabcbb"  ->  3   ("abc")
+    // s = "bbbbb"     ->  1   ("b")
+    // s = "pwwkew"    ->  3   ("wke"; "pwke" NE važi, to je podniz sa preskakanjem, ne podstring)
+    // Vrati dužinu najdužeg PODSTRINGA (uzastopni znakovi) u kom se nijedan znak ne ponavlja.
+    // 0 <= s.length() <= 5 * 10^4, s ima slova, cifre, simbole i razmake
+    public int lengthOfLongestSubstringII(String s) {
+        int left = 0;
+        HashSet<Character> seen = new HashSet<>();
+        int count = 0;
+
+        for(int i = 0; i < s.length(); i++){
+            char c = s.charAt(i);
+            while(seen.contains(c)){
+                seen.remove(s.charAt(left));
+                left++;
+            }
+
+            seen.add(c);
+            count = Math.max(count, i - left + 1);
+        }
+
+        return count;
+    }
 }
