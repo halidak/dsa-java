@@ -12,6 +12,7 @@ Teorija za intervju (Java core, kolekcije, kasnije concurrency, Spring, JPA…),
 4. [Comparable i Comparator](#4-comparable-i-comparator): `compareTo`/`compare`, prirodni redosled, `Comparator.comparing`, `thenComparing`/`reversed`, zamka sa oduzimanjem, kada koji
 5. [ArrayList vs LinkedList](#5-arraylist-vs-linkedlist): kako su napravljene iznutra, složenost (dodavanje, pristup, brisanje), kada koja
 6. [Stek u Javi: `Stack` vs `Deque`](#6-stek-u-javi-stack-vs-deque): LIFO, klasa vs interfejs, `synchronized`, redosled iteracije, zamka (obe kvare LIFO), zašto `ArrayDeque`
+7. [HashMap vs TreeMap](#7-hashmap-vs-treemap): hash tabela vs crveno-crno stablo, redosled, `null` ključ, složenost O(1) vs O(log n), memorija, kada koja
 
 ---
 
@@ -662,3 +663,103 @@ Pravi stek dozvoljava samo `push`, `pop`, `peek`. Ali:
 - *Da li je `ArrayDeque` thread-safe?* Ne. Ako više niti deli stek, treba sinhronizacija ili konkurentna kolekcija *(van članka: npr. `ConcurrentLinkedDeque`, nedelja o concurrency-ju)*.
 - *Šta je LIFO, a šta FIFO?* LIFO = poslednji unutra, prvi napolje (stek). FIFO = prvi unutra, prvi napolje (red, queue).
 - *Da li `Deque` poštuje LIFO u potpunosti?* Ne, ima operacije na oba kraja (`addLast`, `removeLast`). Strogo LIFO dobiješ omotačem koji pokazuje samo `push`/`pop`/`peek`.
+
+---
+
+## 7. HashMap vs TreeMap
+
+> Izvor: [Baeldung – Java TreeMap vs HashMap](https://www.baeldung.com/java-treemap-vs-hashmap), delovi 1–3. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja, jer se često pitaju na intervjuu. Kako HashMap radi iznutra (kante, kolizije, load factor): [2. Kako HashMap radi iznutra](#2-kako-hashmap-radi-iznutra). `LinkedHashMap` (redosled ubacivanja, LRU keš) dolazi ovde kad pročitam [Baeldung – A Guide to LinkedHashMap](https://www.baeldung.com/java-linked-hashmap).
+
+**Ukratko:** obe su `Map` (ključ → vrednost, ključevi jedinstveni), ali su iznutra različite:
+- **`HashMap`** = **hash tabela** (niz kanti). Brza, O(1), ali **bez redosleda**.
+- **`TreeMap`** = **stablo** (crveno-crno). Sporija, O(log n), ali ključevi su uvek **sortirani**.
+
+Kad znaš kako su napravljene, sve ostalo (redosled, `null`, brzina) samo sledi.
+
+### 7.1 Kako su napravljene
+
+| | `HashMap` | `TreeMap` |
+|---|---|---|
+| Nasleđuje / implementira | `AbstractMap`, implementira `Map` | `AbstractMap`, implementira **`NavigableMap`** |
+| Iznutra | hash tabela: `hashCode()` → kanta | **crveno-crno stablo** (red-black tree) |
+| Kolizije | kanta sa mnogo elemenata postaje stablo, slično čvorovima u `TreeMap` (treeify, vidi [2.](#2-kako-hashmap-radi-iznutra)) | nema kanti ni hash-a, nema kolizija |
+
+**Crveno-crno stablo** = **samobalansirajuće binarno stablo pretrage** (BST): levo od čvora su manji ključevi, desno veći, a stablo se samo „poravnava“ posle svakog ubacivanja i brisanja, pa nikad ne postane dugačak lanac. Zato je visina uvek ~log n. (Binarna stabla pretrage radimo ove nedelje u Trees.)
+
+### 7.2 Redosled
+
+- **`HashMap`:** **nema garancije** redosleda. Kad prolaziš kroz mapu, ključevi izlaze „nasumično“ (po kantama), i ne smeš da se oslanjaš na redosled.
+- **`TreeMap`:** ključevi su uvek **sortirani po prirodnom redosledu** (brojevi rastuće, stringovi abecedno). Drugi redosled zadaješ preko `Comparator`-a ili `Comparable` (vidi [4. Comparable i Comparator](#4-comparable-i-comparator)).
+
+```java
+Map<Integer, String> hash = new HashMap<>();
+Map<Integer, String> tree = new TreeMap<>();
+for (int k : new int[] {3, 1, 2}) { hash.put(k, "x"); tree.put(k, "x"); }
+
+tree.keySet();   // [1, 2, 3]  ← uvek sortirano
+hash.keySet();   // redosled NIJE garantovan, ne oslanjaj se na njega
+```
+
+*(van članka)* Opadajuće: `new TreeMap<>(Comparator.reverseOrder())`.
+
+### 7.3 `null` ključevi i vrednosti
+
+| | `null` ključ | `null` vrednosti |
+|---|---|---|
+| `HashMap` | **najviše jedan** | koliko god |
+| `TreeMap` | **ne**: `put(null, ...)` baca **`NullPointerException`** | koliko god |
+
+**Zašto TreeMap ne prima `null` ključ:** da bi znala gde u stablu da ga stavi, mora da ga **uporedi** sa drugim ključevima (`compareTo`), a nad `null` se ne može pozvati metoda. Ako zadaš svoj `Comparator`, ponašanje sa `null` zavisi od toga kako si napisala `compare()`.
+
+### 7.4 Brzina (složenost)
+
+**`HashMap`:**
+- `put`, `get`, `remove`, `containsKey`: **O(1)** u proseku → znatno brža od `TreeMap`.
+- Najgori slučaj (sve u jednoj kanti): **pre Jave 8** kolizije su bile u listi → **O(n)**. Od **Jave 8 (JEP 180)** velika kanta postaje stablo → najgori slučaj **O(log n)**. Prag (treeify threshold) je **8** elemenata u kanti.
+- Ne treba je puniti preko ~**70–75%**: tada se **proširuje i ponovo raspoređuje** sve elemente (resize + rehash), što košta **O(n)**.
+- Može da se podesi pri pravljenju: **početni kapacitet** i **load factor**, npr. `new HashMap<>(1000)` ako unapred znaš da će biti ~1000 elemenata (manje proširivanja, ista ideja kao `new ArrayList<>(n)` u [5.](#5-arraylist-vs-linkedlist)).
+
+**`TreeMap`:**
+- `put`, `get`, `remove`, `containsKey`: **O(log n)** (visina balansiranog stabla).
+- **Memorija:** može da troši **manje** od `HashMap`, jer zauzima samo onoliko koliko ima elemenata (čvor po čvor), dok `HashMap` drži **ceo niz kanti** u memoriji, i prazne kante, i rezervu do 75%.
+- Cena: održavanje balansa stabla posle svakog ubacivanja i brisanja je posao, i implementacija je složenija.
+
+| Operacija | `HashMap` | `TreeMap` |
+|---|---|---|
+| `put` / `get` / `remove` / `containsKey` | O(1) prosek, O(log n) najgore (od Jave 8) | O(log n) uvek |
+| Prolazak kroz sve ključeve | bez redosleda | sortirano |
+| Memorija | niz kanti + rezerva | samo čvorovi |
+
+### 7.5 Kada koja (po članku)
+
+**`HashMap`** kad:
+- otprilike znaš koliko će biti elemenata (možeš da podesiš kapacitet),
+- **ne treba ti redosled**,
+- hoćeš najbržu pretragu → **podrazumevani izbor**.
+
+**`TreeMap`** kad:
+- **treba ti sortiran redosled ključeva**,
+- memorija je ograničena,
+- ne znaš koliko će elemenata biti,
+- često dodaješ i brišeš, a O(log n) pretraga je dovoljno brza.
+
+*(van članka)* Najčešći razlog za `TreeMap` u praksi i na LeetCode-u: metode iz `NavigableMap` koje `HashMap` **nema**, sve O(log n):
+
+| Metoda | Vraća |
+|---|---|
+| `firstKey()` / `lastKey()` | najmanji / najveći ključ |
+| `floorKey(k)` | najveći ključ **≤ k** (ili `null`) |
+| `ceilingKey(k)` | najmanji ključ **≥ k** (ili `null`) |
+| `headMap(k)` / `tailMap(k)` | deo mape sa ključevima < k / ≥ k |
+
+Primer: „koja je vrednost bila važeća u trenutku t?“ → `floorKey(t)` (zadatak Time Based Key-Value Store, Binary Search).
+
+### Pitanja za intervju
+
+- *Razlika između `HashMap` i `TreeMap`?* Hash tabela vs crveno-crno stablo. `HashMap`: O(1), bez redosleda, jedan `null` ključ. `TreeMap`: O(log n), ključevi sortirani, bez `null` ključa.
+- *Kakvo je stablo `TreeMap`?* Crveno-crno: samobalansirajuće binarno stablo pretrage, pa je visina ~log n i operacije O(log n).
+- *Zašto `TreeMap` ne dozvoljava `null` ključ?* Mora da uporedi ključ sa drugima (`compareTo`) da bi ga smestila u stablo → `NullPointerException`.
+- *Najgori slučaj `HashMap`-e?* Sve u jednoj kanti. Pre Jave 8 O(n) (lista), od Jave 8 O(log n) (kanta sa 8+ elemenata postaje stablo).
+- *Kada `TreeMap` umesto `HashMap`?* Kad treba sortiran redosled ili pitanja tipa „najbliži manji/veći ključ“ (`floorKey`, `ceilingKey`). Inače `HashMap`.
+- *Šta treba ključu u `TreeMap`?* Da bude uporediv: `Comparable` ili `Comparator` u konstruktoru. *(van članka: inače `ClassCastException` pri prvom `put`.)*
+- *Koja troši više memorije?* Obično `HashMap`: drži ceo niz kanti sa rezervom. `TreeMap` samo čvorove.
