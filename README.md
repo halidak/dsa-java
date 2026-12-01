@@ -11,7 +11,7 @@ The pattern templates are in [CHEATSHEET.md](CHEATSHEET.md). Java methods and tr
 | 1 | Arrays & Hashing | `dsa.arrays` | 6 / 9 |
 | 2 | Two Pointers | `dsa.twopointers` | 4 / 5 |
 | 3 | Sliding Window | `dsa.slidingwindow` | 2 / 6 |
-| 4 | Stack | `dsa.stack` | 2 / 7 |
+| 4 | Stack | `dsa.stack` | 3 / 7 |
 | 5 | Binary Search | `dsa.binarysearch` | 0 / 7 |
 | 6 | Linked List | `dsa.linkedlist` | 0 / 11 |
 | 7 | Trees | `dsa.trees` | 0 / 15 |
