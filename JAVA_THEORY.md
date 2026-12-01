@@ -13,6 +13,7 @@ Teorija za intervju (Java core, kolekcije, kasnije concurrency, Spring, JPA…),
 5. [ArrayList vs LinkedList](#5-arraylist-vs-linkedlist): kako su napravljene iznutra, složenost (dodavanje, pristup, brisanje), kada koja
 6. [Stek u Javi: `Stack` vs `Deque`](#6-stek-u-javi-stack-vs-deque): LIFO, klasa vs interfejs, `synchronized`, redosled iteracije, zamka (obe kvare LIFO), zašto `ArrayDeque`
 7. [HashMap vs TreeMap](#7-hashmap-vs-treemap): hash tabela vs crveno-crno stablo, redosled, `null` ključ, složenost O(1) vs O(log n), memorija, kada koja
+8. [LinkedHashMap](#8-linkedhashmap): HashMap + dvostruko povezana lista, insertion-order vs access-order, LRU keš (`removeEldestEntry`), brzina, konkurentnost, poređenje sve tri mape
 
 ---
 
@@ -668,7 +669,7 @@ Pravi stek dozvoljava samo `push`, `pop`, `peek`. Ali:
 
 ## 7. HashMap vs TreeMap
 
-> Izvor: [Baeldung – Java TreeMap vs HashMap](https://www.baeldung.com/java-treemap-vs-hashmap), delovi 1–3. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja, jer se često pitaju na intervjuu. Kako HashMap radi iznutra (kante, kolizije, load factor): [2. Kako HashMap radi iznutra](#2-kako-hashmap-radi-iznutra). `LinkedHashMap` (redosled ubacivanja, LRU keš) dolazi ovde kad pročitam [Baeldung – A Guide to LinkedHashMap](https://www.baeldung.com/java-linked-hashmap).
+> Izvor: [Baeldung – Java TreeMap vs HashMap](https://www.baeldung.com/java-treemap-vs-hashmap), delovi 1–3. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja, jer se često pitaju na intervjuu. Kako HashMap radi iznutra (kante, kolizije, load factor): [2. Kako HashMap radi iznutra](#2-kako-hashmap-radi-iznutra). `LinkedHashMap` (redosled ubacivanja ili pristupa, LRU keš): [8. LinkedHashMap](#8-linkedhashmap).
 
 **Ukratko:** obe su `Map` (ključ → vrednost, ključevi jedinstveni), ali su iznutra različite:
 - **`HashMap`** = **hash tabela** (niz kanti). Brza, O(1), ali **bez redosleda**.
@@ -763,3 +764,120 @@ Primer: „koja je vrednost bila važeća u trenutku t?“ → `floorKey(t)` (za
 - *Kada `TreeMap` umesto `HashMap`?* Kad treba sortiran redosled ili pitanja tipa „najbliži manji/veći ključ“ (`floorKey`, `ceilingKey`). Inače `HashMap`.
 - *Šta treba ključu u `TreeMap`?* Da bude uporediv: `Comparable` ili `Comparator` u konstruktoru. *(van članka: inače `ClassCastException` pri prvom `put`.)*
 - *Koja troši više memorije?* Obično `HashMap`: drži ceo niz kanti sa rezervom. `TreeMap` samo čvorove.
+
+---
+
+## 8. LinkedHashMap
+
+> Izvor: [Baeldung – A Guide to LinkedHashMap in Java](https://www.baeldung.com/java-linked-hashmap), delovi 1–6. Delovi označeni sa *(van članka)* su dopuna iz Java API-ja. Nastavak teme [7. HashMap vs TreeMap](#7-hashmap-vs-treemap).
+
+**Ukratko:** `LinkedHashMap` = **`HashMap` koji pamti redosled**. Ista hash tabela (O(1)), plus **dvostruko povezana lista** kroz sve unose koja određuje redosled pri prolasku kroz mapu.
+
+**Analogija:** `HashMap` je ormar sa fiokama: brzo nađeš stvar, ali ne znaš šta si kad stavila. `LinkedHashMap` je isti ormar + papir na vratima na kom redom piše šta je ubačeno.
+
+### 8.1 Kako je napravljena
+
+- **Nasleđuje `HashMap`** → ista struktura: niz kanti (podrazumevano **16**), `hashCode()` → kanta, kolizije, load factor (vidi [2.](#2-kako-hashmap-radi-iznutra)).
+- Svaki unos je `LinkedHashMap.Entry`, koji nasleđuje `HashMap.Node` i dodaje **dva pokazivača: `before` i `after`**. Tako su svi unosi povezani u dvostruko povezanu listu (kao čvorovi u [5. LinkedList](#5-arraylist-vs-linkedlist)).
+
+```java
+static class Entry<K,V> extends HashMap.Node<K,V> {
+    Entry<K,V> before, after;   // ← jedina razlika: veze za redosled
+    ...
+}
+```
+
+- **Kante** služe za brzo traženje, **lista** samo za redosled.
+
+### 8.2 Insertion-order (podrazumevano)
+
+Prolazak kroz mapu vraća ključeve **redom kojim su ubačeni**, i taj redosled važi ceo život mape. `HashMap` to **ne garantuje**.
+
+```java
+Map<Integer, String> map = new LinkedHashMap<>();
+map.put(1, null); map.put(2, null); map.put(3, null); map.put(4, null); map.put(5, null);
+map.keySet();   // [1, 2, 3, 4, 5]  ← uvek ovim redom
+```
+
+- **`put` za ključ koji već postoji** menja vrednost, ali ključ **ostaje na svom mestu** (ne ide na kraj).
+- Kada (po članku): API primi mapu, napravi kopiju, izmeni je i vrati, a pozivalac očekuje **isti redosled** kao u originalu.
+
+### 8.3 Access-order → LRU keš
+
+Treći parametar konstruktora uključuje redosled **po poslednjem pristupu**:
+
+```java
+// (početni kapacitet, load factor, accessOrder)
+LinkedHashMap<Integer, String> map = new LinkedHashMap<>(16, .75f, true);
+```
+
+- Lista ide od **najdavnije korišćenog** (početak) do **poslednje korišćenog** (kraj).
+- **Pristup = uspešan `get` ili `put`** → taj ključ ide **na kraj**. `putAll` = jedan pristup po svakom paru.
+- **Prolazak kroz `keySet()`, `values()`, `entrySet()` NE menja redosled**, samo eksplicitni pristup mapi.
+
+```java
+// ubačeni 1, 2, 3, 4, 5
+map.get(4);   // [1, 2, 3, 5, 4]
+map.get(1);   // [2, 3, 5, 4, 1]
+```
+
+**LRU keš** (Least Recently Used = izbaci ono što **najduže nije korišćeno**; ista politika izbacivanja kao kod keša u system design-u): override-uj **`removeEldestEntry`**. Java je poziva posle svakog `put`; ako vrati `true`, izbacuje **najstariji** unos (prvi u listi).
+
+```java
+public class MyLinkedHashMap<K, V> extends LinkedHashMap<K, V> {
+    private static final int MAX_ENTRIES = 5;
+
+    public MyLinkedHashMap(int initialCapacity, float loadFactor, boolean accessOrder) {
+        super(initialCapacity, loadFactor, accessOrder);
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+        return size() > MAX_ENTRIES;   // preko 5 → izbaci najstariji
+    }
+}
+// ima 1–5, put(6) → [2, 3, 4, 5, 6]; put(7), put(8) → [4, 5, 6, 7, 8]
+```
+
+*(van članka)* LeetCode **LRU Cache** (Linked List) je baš ovo; na intervjuu se često traži da mapu + dvostruko povezanu listu napraviš **sama**, ali vredi reći da u Javi postoji gotovo rešenje.
+
+### 8.4 Brzina
+
+| | `HashMap` | `LinkedHashMap` |
+|---|---|---|
+| `put` / `get` / `remove` / `containsKey` | O(1) | O(1), **malo sporije** (održavanje liste) |
+| Prolazak kroz sve | O(**n + kapacitet**): prolazi i kroz prazne kante | O(**n**): ide samo po listi |
+| Prevelik početni kapacitet | usporava prolazak | **ne smeta** prolasku |
+| `null` | jedan `null` ključ, `null` vrednosti | isto |
+
+→ Prolazak kroz `LinkedHashMap` je obično **brži** nego kroz `HashMap` sa istim sadržajem. Load factor i kapacitet rade isto kao kod `HashMap`.
+
+### 8.5 Konkurentnost
+
+- **Nije thread-safe** (kao `HashMap`). Ako više niti koristi mapu i bar jedna je **strukturno menja**, treba spoljna sinhronizacija. Najbolje odmah pri pravljenju:
+
+```java
+Map m = Collections.synchronizedMap(new LinkedHashMap());
+```
+
+- **Zamka:** strukturna izmena = dodavanje ili brisanje unosa. U **access-order** mapi strukturna izmena je **i obični `get`** (pomera unos na kraj liste) → i samo čitanje iz više niti mora da se sinhronizuje.
+
+### 8.6 Sve tri mape
+
+| | `HashMap` | `LinkedHashMap` | `TreeMap` |
+|---|---|---|---|
+| Iznutra | niz kanti | kante + dvostruko povezana lista | crveno-crno stablo |
+| Redosled | nikakav | ubacivanja ili pristupa | sortiran po ključu |
+| `get` / `put` | O(1) | O(1) (malo sporije) | O(log n) |
+| `null` ključ | jedan | jedan | ne (NPE) |
+| Kada | podrazumevano | treba redosled ubacivanja, LRU keš | sortirani ključevi, `floorKey`/`ceilingKey` |
+
+### Pitanja za intervju
+
+- *Šta je `LinkedHashMap`?* `HashMap` + dvostruko povezana lista kroz sve unose (`before`/`after`) → O(1) kao `HashMap`, ali sa predvidivim redosledom.
+- *Koji redosled čuva?* Podrazumevano redosled ubacivanja; sa `accessOrder = true` redosled poslednjeg pristupa (najdavnije → poslednje korišćen).
+- *Da li `put` postojećeg ključa menja redosled?* U insertion-order **ne**. U access-order **da** (to je pristup → ide na kraj).
+- *Kako napraviti LRU keš u Javi?* `new LinkedHashMap<>(cap, 0.75f, true)` + override `removeEldestEntry` da vrati `size() > MAX`.
+- *Zašto je prolazak brži nego kroz `HashMap`?* Ide samo po listi, O(n); `HashMap` prolazi i kroz prazne kante, O(n + kapacitet).
+- *Da li je thread-safe?* Ne. `Collections.synchronizedMap(...)`; u access-order čak i `get` menja strukturu.
+- *`HashMap` vs `LinkedHashMap` vs `TreeMap`?* Vidi tabelu 8.6: bez redosleda / redosled ubacivanja ili pristupa / sortirano, O(1) / O(1) / O(log n).
