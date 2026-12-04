@@ -219,8 +219,34 @@ for (int i = 0; i < n; i++) {
 ```
 - Use `ArrayDeque`, not `Stack` (Stack is synchronized and legacy).
 
+### Monotoni stek: kako da prepoznam (moje beleške)
+
+> Izvor: Baeldung, [Monotonic Stack](https://www.baeldung.com/cs/monotonic-stack), delovi 1–3 i 5 (pročitano 4.12.); deo 4 posle zadatka. Primer iz prakse: Daily Temperatures.
+
+**Ideja:** običan stek, ali elementi na njemu su uvek **poređani** (rastuće ili opadajuće). Kad stigne nov element, prvo skidaš (`pop`) sve koji bi pokvarili redosled, pa ga staviš (`push`). Umesto da porediš svaki par (dve petlje, O(n²)), svaki element **jednom uđe i najviše jednom izađe** → **O(n)** vreme, O(n) memorija (najgore: svi ostanu na steku).
+
+**Dve vrste:**
+- **opadajući** stek (odozdo nagore sve manji) → **sledeći VEĆI** element desno. Nov veći element skida sve manje sa vrha, i baš on im je odgovor.
+- **rastući** stek (odozdo nagore sve veći) → **sledeći MANJI** element desno. Nov manji element skida sve veće.
+- Baeldung primer, niz `1, 4, 5, 3, 12, 10`: rastući stek na kraju `[1, 3, 10]` (3 skine 5 i 4, 10 skine 12); opadajući `[12, 10]` (4 skine 1, 5 skine 4, 12 skine 3 i 5).
+- PAZI: u Baeldung tekstu (delovi 2 i 3.1) opis pravila je obrnut u odnosu na njihov primer i kod. Veruj primeru: **opadajući = sledeći veći**.
+
+**Signali u zadatku:**
+- „sledeći veći / manji“, „prvi topliji dan“, „koliko dana do…“, „prvi desno koji je veći“
+- brute force bi bio: za svaki element idi desno dok ne nađeš veći → O(n²)
+- (Baeldung 6) i: najveći pravougaonik u histogramu, stock span
+
+**Kako razmišljam (Daily Temperatures):**
+1. Idem sleva nadesno. Dani bez odgovora **čekaju** na steku.
+2. Nov dan prvo **odgovara** onima koji čekaju: `while` je topliji od vrha → `pop` i upiši odgovor. Poslednji koji je počeo da čeka dobija odgovor prvi → zato **stek** (LIFO).
+3. Pa i on stane da čeka (`push`).
+4. Na kraju na steku ostanu oni bez odgovora → njihova vrednost ostane podrazumevana (0 u `new int[n]`, ili `-1` ako zadatak tako traži).
+
+**Na stek ide INDEKS, ne vrednost:** iz indeksa dobiješ i vrednost (`nums[idx]`), i razmak (`i - idx`), i mesto za odgovor (`answer[idx]`). Iz vrednosti ne znaš poziciju (iste vrednosti se ponavljaju).
+
 **Tricks I learned:**
 - Valid Parentheses: otvorena → `push`. Zatvorena → **prvo** `if (stack.isEmpty()) return false;`, **pa** `char top = stack.pop();` i proveri par (`c == ')' && top != '('` → `false`, isto za `]` i `}`). Na kraju `return stack.isEmpty();` (ostala otvorena = neispravno). Stek pamti **poslednju** otvorenu, a tri `if`-a znaju koja ide uz koju.
+- Daily Temperatures: monotoni (opadajući) stek **indeksa**. `while (!stack.isEmpty() && t[i] > t[stack.peek()])` → `int idx = stack.pop(); answer[idx] = i - idx;` (dani, ne razlika temperatura; kasniji minus raniji), pa `stack.push(i)` posle `while`. `while`, ne `if`: jedan topao dan reši više dana (72 skine i 69 i 71). `isEmpty` PRE `peek` u uslovu. `pop`, ne `peek`, u telu (inače beskonačna petlja).
 
 ---
 

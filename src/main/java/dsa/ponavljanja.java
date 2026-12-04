@@ -1,7 +1,9 @@
 package dsa;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -442,5 +444,107 @@ public class ponavljanja {
         }
 
         return true;
+    }
+
+    public boolean isValid(String s) {
+        Deque<Character> stack = new ArrayDeque<>();
+
+        for(int i = 0; i < s.length(); i++){
+            char c = s.charAt(i);
+
+            if(c == '{' || c == '[' || c == '('){
+                stack.push(c);
+            }
+
+            else {
+                if(stack.isEmpty()){
+                    return false;
+                }
+                char top = stack.pop();
+                
+                if(c == '}' && top != '{'){
+                    return false;
+                }
+                else if(c == ']' && top != '['){
+                    return false;
+                }
+                else if (c == ')' && top != '('){
+                    return false;
+                }
+            }
+        }
+        return stack.isEmpty();
+    }
+
+      // tokens = ["2","1","+","3","*"]  ->  9    ((2 + 1) * 3)
+    // tokens = ["4","13","5","/","+"]  ->  6    (4 + (13 / 5))
+    // tokens = ["10","6","9","3","+","-11","*","/","*","17","+","5","+"]  ->  22
+    // Operacije: + - * /. Deljenje se odseca ka nuli (Java int deljenje to već radi).
+    // Izraz je uvek ispravan, nema deljenja nulom, rezultat staje u int.
+    // 1 <= tokens.length <= 10^4; token je operacija ili ceo broj u [-200, 200]
+    // PAZI: "-11" je BROJ, ne minus. Stringove poredi sa equals, ne ==.
+    public int evalRPN(String[] tokens) {
+        Deque<Integer> stack = new ArrayDeque<>();
+
+        for(int i = 0; i < tokens.length; i++){
+            String t = tokens[i];
+            if(t.equals("+") || t.equals("-") || t.equals("*") || t.equals("/")){
+                int b = stack.pop();
+                int a = stack.pop();
+
+                if(t.equals("+")){
+                    stack.push(a + b);
+                }
+                else if(t.equals("-")){
+                    stack.push(a - b);
+                }
+                else if(t.equals("*")){
+                    stack.push(a * b);
+                }
+                else {
+                    stack.push(a / b);
+                }
+        }
+        else{
+            stack.push(Integer.parseInt(t));
+        }
+    }
+    return stack.pop();
+}
+   
+}
+
+// shortcut: drugi top-level tip u fajlu ne sme biti public
+class MinStack {
+    private Deque<Integer> stack;
+    private Deque<Integer> minStack;
+
+
+    public MinStack() {
+    stack = new ArrayDeque<>();
+    minStack = new ArrayDeque<>();
+    }
+
+    public void push(int val) {
+    stack.push(val);
+    if(minStack.isEmpty()){
+        minStack.push(val);
+    }
+    else{
+        minStack.push(Math.min(val, minStack.peek()));
+    }
+    }
+
+    public void pop() {
+    stack.pop();
+    minStack.pop();
+    }
+
+    public int top() {
+        return stack.peek();
+    }
+
+    public int getMin() {
+        return minStack.peek();
     }
 }
